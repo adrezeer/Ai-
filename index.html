@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الذكاء اللي بيتعلم</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: #0a0a0f;
+    color: #e8e8f0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+  }
+
+  .bg-glow {
+    position: fixed;
+    top: -200px; left: 50%;
+    transform: translateX(-50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 680px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  header h1 {
+    font-size: 2.2rem;
+    font-weight: 900;
+    background: linear-gradient(135deg, #a5b4fc, #818cf8, #6366f1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+
+  header p {
+    color: #6b7280;
+    font-size: 0.95rem;
+    line-height: 1.7;
+  }
+
+  .chat-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    padding: 24px;
+    min-height: 300px;
+    max-height: 420px;
+    overflow-y: auto;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+  }
+
+  .chat-box::-webkit-scrollbar { width: 4px; }
+  .chat-box::-webkit-scrollbar-thumb { background: rgba(99,102,241,0.4); border-radius: 4px; }
+
+  .msg {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.user { align-items: flex-start; }
+  .msg.ai { align-items: flex-end; }
+
+  .bubble {
+    padding: 10px 16px;
+    border-radius: 16px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    max-width: 85%;
+  }
+
+  .msg.user .bubble {
+    background: rgba(99,102,241,0.2);
+    border: 1px solid rgba(99,102,241,0.3);
+    border-radius: 16px 16px 4px 16px;
+  }
+
+  .msg.ai .bubble {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px 16px 16px 4px;
+    color: #c7d2fe;
+  }
+
+  .msg.ai .bubble.learned {
+    border-color: rgba(34,197,94,0.4);
+    background: rgba(34,197,94,0.08);
+    color: #86efac;
+  }
+
+  .msg.ai .bubble.unknown {
+    border-color: rgba(239,68,68,0.3);
+    background: rgba(239,68,68,0.06);
+    color: #fca5a5;
+  }
+
+  .label {
+    font-size: 0.72rem;
+    color: #4b5563;
+    padding: 0 4px;
+  }
+
+  .input-area {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 14px 18px;
+    color: #e8e8f0;
+    font-family: 'Cairo', sans-serif;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+    direction: rtl;
+  }
+
+  input[type="text"]:focus {
+    border-color: rgba(99,102,241,0.6);
+    background: rgba(255,255,255,0.07);
+  }
+
+  input[type="text"]::placeholder { color: #4b5563; }
+
+  button {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border: none;
+    border-radius: 12px;
+    padding: 14px 22px;
+    color: white;
+    font-family: 'Cairo', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+    white-space: nowrap;
+  }
+
+  button:hover { opacity: 0.9; transform: scale(0.98); }
+  button:active { transform: scale(0.95); }
+
+  .memory-panel {
+    margin-top: 24px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 16px;
+    padding: 20px;
+  }
+
+  .memory-panel h3 {
+    font-size: 0.85rem;
+    color: #6366f1;
+    margin-bottom: 14px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  #memory-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mem-tag {
+    background: rgba(99,102,241,0.12);
+    border: 1px solid rgba(99,102,241,0.25);
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-size: 0.82rem;
+    color: #a5b4fc;
+    animation: fadeUp 0.3s ease;
+  }
+
+  .mem-tag span { color: #c7d2fe; font-weight: 700; }
+  .mem-tag em { color: #6b7280; font-style: normal; } 
+
+  .empty-hint {
+    color: #374151;
+    font-size: 0.85rem;
+  }
+
+  .help-text {
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: rgba(99,102,241,0.07);
+    border-radius: 10px;
+    font-size: 0.8rem;
+    color: #6b7280;
+    line-height: 1.8;
+    border: 1px solid rgba(99,102,241,0.1);
+  }
+
+  .help-text strong { color: #a5b4fc; }
+</style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+
+<div class="container">
+  <header>
+    <h1>🧠 الذكاء اللي بيتعلم</h1>
+    <p>قوله معلومة أو اسأله عن حاجة</p>
+  </header>
+
+  <div class="chat-box" id="chat">
+    <div class="msg ai">
+      <div class="label">الذكاء</div>
+      <div class="bubble">أهلاً! أنا مش عارف أي حاجة دلوقتي 😅<br>علّمني وأنا هحفظ!</div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <input type="text" id="userInput" placeholder='مثلاً: لون المطر بيساوي ازرق' />
+    <button onclick="handleInput()">إرسال</button>
+  </div>
+
+  <div class="memory-panel">
+    <h3>📦 اللي اتعلمه</h3>
+    <div id="memory-list"><span class="empty-hint">لسه ما اتعلمتش حاجة...</span></div>
+    <div class="help-text">
+      <strong>للتعليم:</strong> اكتب "<strong>X بيساوي Y</strong>" أو "<strong>X = Y</strong>"<br>
+      <strong>للسؤال:</strong> اكتب "<strong>ما هو X</strong>" أو "<strong>ايه X</strong>" أو "<strong>X ايه</strong>"
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'ai_learner_memory';
+function loadMemory() {
+  try { const s = localStorage.getItem(STORAGE_KEY); return s ? JSON.parse(s) : {}; } catch(e) { return {}; }
+}
+function saveMemory() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(memory)); } catch(e) {}
+}
+const memory = loadMemory();
+
+function parseInput(text) {
+  text = text.trim();
+
+  // ===== LEARN PATTERNS =====
+  // Pattern: "X بيساوي Y" or "X يساوي Y" or "X = Y" or "X هو Y" or "X هي Y"
+  const learnPatterns = [
+    /^(.+?)\s+بيساوي\s+(.+)$/,
+    /^(.+?)\s+يساوي\s+(.+)$/,
+    /^(.+?)\s+=\s+(.+)$/,
+    /^(.+?)\s+هو\s+(.+)$/,
+    /^(.+?)\s+هي\s+(.+)$/,
+    /^(.+?)\s+هم\s+(.+)$/,
+    /^(.+?)\s+يعني\s+(.+)$/,
+  ];
+
+  for (const pattern of learnPatterns) {
+    const match = text.match(pattern);
+    if (match) {
+      const key = match[1].trim();
+      const value = match[2].trim();
+      return { type: 'learn', key, value };
+    }
+  }
+
+  // ===== QUESTION PATTERNS =====
+  const questionPatterns = [
+    /^ما\s+هو\s+(.+?)[?؟]?$/,
+    /^ما\s+هي\s+(.+?)[?؟]?$/,
+    /^ايه\s+(.+?)[?؟]?$/,
+    /^إيه\s+(.+?)[?؟]?$/,
+    /^ما\s+(.+?)[?؟]?$/,
+    /^(.+?)\s+ايه[?؟]?$/,
+    /^(.+?)\s+إيه[?؟]?$/,
+    /^(.+?)\s+مين[?؟]?$/,
+    /^(.+?)\s+كام[?؟]?$/,
+  ];
+
+  for (const pattern of questionPatterns) {
+    const match = text.match(pattern);
+    if (match) {
+      return { type: 'ask', key: match[1].trim().replace(/[?؟\s]+$/, '') };
+    }
+  }
+
+  // ===== FALLBACK: check if text ends with ? =====
+  if (text.endsWith('?') || text.endsWith('؟')) {
+    const key = text.replace(/[?؟]+$/, '').trim();
+    return { type: 'ask', key };
+  }
+
+  return { type: 'unknown', raw: text };
+}
+
+function findInMemory(key) {
+  // exact match
+  if (memory[key] !== undefined) return memory[key];
+  // case-insensitive
+  for (const k of Object.keys(memory)) {
+    if (k.toLowerCase() === key.toLowerCase()) return memory[k];
+  }
+  return null;
+}
+
+function handleInput() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMessage('user', text);
+  input.value = '';
+
+  const result = parseInput(text);
+  let response = '';
+  let type = '';
+
+  if (result.type === 'learn') {
+    memory[result.key] = result.value;
+    const confirmations = [
+      `تمام، ${result.key} ${result.value} ✅`,
+      `اوك! ${result.value} ✅`,
+      `حفظت، ${result.key} = ${result.value} ✅`,
+      `عرفت! ${result.value} ✅`,
+    ];
+    response = confirmations[Math.floor(Math.random() * confirmations.length)];
+    type = 'learned';
+    saveMemory();
+    updateMemoryPanel();
+  } else if (result.type === 'ask') {
+    const val = findInMemory(result.key);
+    if (val !== null) {
+      const rand = Math.random();
+      if (rand < 0.5) {
+        response = val;
+      } else {
+        response = `${result.key} ${val}`;
+      }
+      type = '';
+    } else {
+      response = `مش عارف "${result.key}" 🤷‍♂️ علّمني!`;
+      type = 'unknown';
+    }
+  } else {
+    // try to find any key in memory that matches part of text
+    let found = false;
+    for (const k of Object.keys(memory)) {
+      if (text.includes(k)) {
+        const rand = Math.random();
+        response = rand < 0.5 ? memory[k] : `${k} ${memory[k]}`;
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      response = `مش فاهم 🤔 قولي جملة زي:\n"لون المطر بيساوي ازرق"\nأو اسألني: "ايه لون المطر؟"`;
+      type = 'unknown';
+    }
+  }
+
+  setTimeout(() => addMessage('ai', response, type), 300);
+}
+
+function addMessage(who, text, cls = '') {
+  const chat = document.getElementById('chat');
+  const msg = document.createElement('div');
+  msg.className = `msg ${who}`;
+
+  const label = document.createElement('div');
+  label.className = 'label';
+  label.textContent = who === 'user' ? 'أنت' : 'الذكاء';
+
+  const bubble = document.createElement('div');
+  bubble.className = `bubble ${cls}`;
+  bubble.innerHTML = text.replace(/\n/g, '<br>');
+
+  msg.appendChild(label);
+  msg.appendChild(bubble);
+  chat.appendChild(msg);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function updateMemoryPanel() {
+  const list = document.getElementById('memory-list');
+  list.innerHTML = '';
+  const keys = Object.keys(memory);
+  if (keys.length === 0) {
+    list.innerHTML = '<span class="empty-hint">لسه ما اتعلمتش حاجة...</span>';
+    return;
+  }
+  for (const k of keys) {
+    const tag = document.createElement('div');
+    tag.className = 'mem-tag';
+    tag.innerHTML = `${k} <em>→</em> <span>${memory[k]}</span>`;
+    list.appendChild(tag);
+  }
+}
+
+document.getElementById('userInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') handleInput();
+});
+
+// Load saved memory into panel on startup
+updateMemoryPanel();
+</script>
+
+</body>
+</html>
